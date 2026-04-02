@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Smart Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-container">
+
+    <aside class="sidebar glass">
+        <h2>Admin Management</h2>
+        <div class="nav-item active" onclick="switchSection('students')"><i class="fa fa-user-graduate"></i> Students</div>
+        <div class="nav-item" onclick="switchSection('teachers')"><i class="fa fa-chalkboard-teacher"></i> Teachers</div>
+        <div class="nav-item" onclick="switchSection('subjects')"><i class="fa fa-book"></i> Subjects</div>
+        <div class="nav-item" onclick="switchSection('timetable')"><i class="fa fa-calendar-alt"></i> Timetable</div>
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--glass-border)">
+            <a href="/logout" style="text-decoration: none; color: #ef4444; display: block; padding: 10px 16px;">
+                <i class="fa fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <h1 id="section_title">Students List</h1>
+
+        <!-- STUDENTS SECTION -->
+        <div id="students_section" class="card tab-content">
+            <button class="btn btn-primary" onclick="openModal('modal_student')"><i class="fa fa-plus"></i> Add Student</button>
+            <table style="margin-top:20px">
+                <thead><tr><th>Name</th><th>Roll No</th><th>Class</th></tr></thead>
+                <tbody id="table_students"></tbody>
+            </table>
+        </div>
+
+        <!-- TEACHERS SECTION -->
+        <div id="teachers_section" class="card tab-content" style="display:none">
+            <button class="btn btn-primary" onclick="openModal('modal_teacher')"><i class="fa fa-plus"></i> Add Teacher</button>
+            <table style="margin-top:20px">
+                <thead><tr><th>Name</th><th>Email</th></tr></thead>
+                <tbody id="table_teachers"></tbody>
+            </table>
+        </div>
+
+        <!-- SUBJECTS SECTION -->
+        <div id="subjects_section" class="card tab-content" style="display:none">
+            <button class="btn btn-primary" onclick="openModal('modal_subject')"><i class="fa fa-plus"></i> Add Subject</button>
+            <table style="margin-top:20px">
+                <thead><tr><th>ID</th><th>Subject Name</th></tr></thead>
+                <tbody id="table_subjects"></tbody>
+            </table>
+        </div>
+
+        <!-- TIMETABLE SECTION -->
+        <div id="timetable_section" class="card tab-content" style="display:none">
+            <button class="btn btn-primary" onclick="openModal('modal_timetable')"><i class="fa fa-plus"></i> Allocate Timetable</button>
+            <table style="margin-top:20px">
+                <thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Class</th></tr></thead>
+                <tbody id="table_timetable"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- MODAL OVERLAY -->
+    <div id="modal_overlay" class="modal-bg" style="display:none">
+        <div class="glass card modal-content" style="max-width: 450px; position:relative;">
+            <button onclick="closeModal()" style="position:absolute; top:10px; right:15px; border:none; background:none; font-size:1.5rem; cursor:pointer">&times;</button>
+            
+            <!-- ADD STUDENT -->
+            <form id="form_student" onsubmit="submitForm(event, '/api/admin/add_student', 'form_student')" style="display:none">
+                <h2>Add Student</h2>
+                <div class="input-group"><label>Name</label><input type="text" name="name" required></div>
+                <div class="input-group"><label>Roll No</label><input type="text" name="roll_no" required></div>
+                <div class="input-group"><label>Class</label><input type="text" name="class_name" required></div>
+                <div class="input-group"><label>Password</label><input type="password" name="password" placeholder="student123"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%">Save Student</button>
+            </form>
+
+            <!-- ADD TEACHER -->
+            <form id="form_teacher" onsubmit="submitForm(event, '/api/admin/add_teacher', 'form_teacher')" style="display:none">
+                <h2>Add Teacher</h2>
+                <div class="input-group"><label>Name</label><input type="text" name="name" required></div>
+                <div class="input-group"><label>Email</label><input type="email" name="email" required></div>
+                <div class="input-group"><label>Password</label><input type="password" name="password" placeholder="teacher123"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%">Save Teacher</button>
+            </form>
+
+            <!-- ADD SUBJECT -->
+            <form id="form_subject" onsubmit="submitForm(event, '/api/admin/add_subject', 'form_subject')" style="display:none">
+                <h2>Add Subject</h2>
+                <div class="input-group"><label>Subject Name</label><input type="text" name="name" required></div>
+                <button type="submit" class="btn btn-primary" style="width:100%">Save Subject</button>
+            </form>
+
+            <!-- ALLOCATE TIMETABLE -->
+            <form id="form_timetable" onsubmit="submitForm(event, '/api/admin/add_timetable', 'form_timetable')" style="display:none">
+                <h2>Allocate Slot</h2>
+                <div class="input-group"><label>Day</label>
+                    <select name="day" required>
+                        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                        <option>Thursday</option><option>Friday</option><option>Saturday</option>
+                    </select>
+                </div>
+                <div class="input-group"><label>Time Slot</label><input type="text" name="time_slot" placeholder="10:00-11:00" required></div>
+                <div class="input-group"><label>Subject</label><select name="subject_id" id="sel_subjects" required></select></div>
+                <div class="input-group"><label>Teacher</label><select name="teacher_id" id="sel_teachers" required></select></div>
+                <div class="input-group"><label>Class</label><input type="text" name="class_name" required></div>
+                <button type="submit" class="btn btn-primary" style="width:100%">Create Slot</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function loadAllData() {
+            const r = await fetch('/api/admin/get_all_data');
+            const d = await r.json();
+            
+            // Render Tables
+            document.getElementById('table_students').innerHTML = d.students.map(s => `<tr><td>${s.name}</td><td>${s.roll_no}</td><td>${s.class_name}</td></tr>`).join('');
+            document.getElementById('table_teachers').innerHTML = d.teachers.map(t => `<tr><td>${t.name}</td><td>${t.email}</td></tr>`).join('');
+            document.getElementById('table_subjects').innerHTML = d.subjects.map(s => `<tr><td>${s.id}</td><td>${s.name}</td></tr>`).join('');
+            document.getElementById('table_timetable').innerHTML = d.timetable.map(t => `<tr><td>${t.day}</td><td>${t.time}</td><td>${t.subject}</td><td>${t.teacher}</td><td>${t.class}</td></tr>`).join('');
+            
+            // Populate Selects for Timetable
+            document.getElementById('sel_subjects').innerHTML = d.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            document.getElementById('sel_teachers').innerHTML = d.teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+        }
+
+        function switchSection(sec) {
+            document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+            document.getElementById(sec + '_section').style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            
+            // Find nav item that was clicked (based on sec)
+            const items = document.querySelectorAll('.nav-item');
+            items.forEach(item => {
+                if (item.getAttribute('onclick').includes(sec)) {
+                    item.classList.add('active');
+                }
+            });
+
+            document.getElementById('section_title').innerText = sec.charAt(0).toUpperCase() + sec.slice(1);
+        }
+
+        function openModal(id) {
+            document.getElementById('modal_overlay').style.display = 'flex';
+            document.querySelectorAll('#modal_overlay form').forEach(f => f.style.display = 'none');
+            // 'modal_student' -> remove 'modal_'
+            document.getElementById(id.replace('modal_', 'form_')).style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal_overlay').style.display = 'none';
+        }
+
+        async function submitForm(e, url, formId) {
+            e.preventDefault();
+            const formData = new FormData(document.getElementById(formId));
+            const json = Object.fromEntries(formData.entries());
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(json)
+            });
+            const result = await res.json();
+            if (result.success) {
+                alert("Success!");
+                closeModal();
+                loadAllData();
+            } else {
+                alert("Error: " + result.message);
+            }
+        }
+
+        loadAllData();
+    </script>
+    <style>
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+        .modal-content { animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</body>
+</html>
